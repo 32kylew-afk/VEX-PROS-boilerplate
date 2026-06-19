@@ -149,7 +149,7 @@ void autonomous() {}
 
 	void danceRoutine() {
 
-		spinDance(60, 500);
+		spinDance(-60, 500);
 		pros::delay(300);
 
 		spinDance(-60, 500);
