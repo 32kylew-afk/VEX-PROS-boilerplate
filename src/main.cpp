@@ -1,5 +1,6 @@
 #include "main.h"
 
+
 /**
  * A callback function for LLEMU's center button.
  *
@@ -73,23 +74,161 @@ void autonomous() {}
  * operator control task will be stopped. Re-enabling the robot will restart the
  * task, not resume it from where it left off.
  */
+
+ constexpr int LEFT_FRONT_PORT  = 1;
+	constexpr int LEFT_BACK_PORT   = 2;
+	constexpr int RIGHT_FRONT_PORT = 9;
+	constexpr int RIGHT_BACK_PORT  = 8;
+	constexpr int ARM_PORT         = 5;
+	constexpr int CLAW_PORT        = 7;
+
+	pros::Motor left_front (LEFT_FRONT_PORT);
+	pros::Motor left_back  (LEFT_BACK_PORT);
+	pros::Motor right_front(RIGHT_FRONT_PORT);
+	pros::Motor right_back (RIGHT_BACK_PORT);
+	pros::Motor arm_motor  (ARM_PORT);
+	pros::Motor claw_motor (CLAW_PORT);
+
+
+	void moveDrive(int left, int right) {
+		left_front.move(left);
+		left_back.move(left);
+		right_front.move(right);
+		right_back.move(right);
+	}
+
+	void stopDrive() {
+		moveDrive(0, 0);
+	}
+
+	void driveTimed(int left, int right, int timeMs) {
+		moveDrive(left, right);
+		pros::delay(timeMs);
+		stopDrive();
+		pros::delay(150);
+	}
+
+	void spinDance(int speed, int timeMs) {
+		driveTimed(speed, -speed, timeMs);
+	}
+
+	void driveForward(int speed, int timeMs) {
+		driveTimed(speed, speed, timeMs);
+	}
+
+	void driveBackward(int speed, int timeMs) {
+		driveTimed(-speed, -speed, timeMs);
+	}
+
+	void smoothBackwardSkate() {
+		driveTimed(-40, -70, 400);
+		driveTimed(-55, -55, 200);
+		driveTimed(-70, -40, 400);
+		driveTimed(-55, -55, 200);
+	}
+
+	void wiggle(int times) {
+		for (int i = 0; i < times; i++) {
+			moveDrive(80, 20);
+			pros::delay(120);
+
+			moveDrive(20, 80);
+			pros::delay(120);
+		}
+
+		stopDrive();
+		pros::delay(250);
+	}
+
+	void moonwalk() {
+		for (int i = 0; i < 3; i++) {
+			smoothBackwardSkate();
+			pros::delay(100);
+		}
+	}
+
+	void danceRoutine() {
+
+		spinDance(60, 500);
+		pros::delay(300);
+
+		spinDance(-60, 500);
+		pros::delay(300);
+
+		wiggle(8);
+		pros::delay(300);
+
+		driveForward(100, 800);
+		pros::delay(250);
+
+		spinDance(100, 800);
+		pros::delay(200);
+
+		spinDance(-100, 800);
+		pros::delay(300);
+
+		moonwalk();
+		pros::delay(400);
+
+		moveDrive(50, 90);
+		pros::delay(900);
+
+		moveDrive(90, 50);
+		pros::delay(900);
+
+		moveDrive(50, 90);
+		pros::delay(900);
+
+		moveDrive(90, 50);
+		pros::delay(900);
+
+		stopDrive();
+		pros::delay(500);
+
+		for (int i = 0; i < 10; i++) {
+			moveDrive(100, -100);
+			pros::delay(60);
+
+			moveDrive(-100, 100);
+			pros::delay(60);
+		}
+
+		stopDrive();
+		pros::delay(400);
+
+		for (int i = 0; i < 4; i++) {
+			driveForward(127, 150);
+			driveBackward(127, 150);
+		}
+
+		pros::delay(500);
+
+		spinDance(127, 2000);
+
+		stopDrive();
+	}
+
 void opcontrol() {
 	pros::Controller master(pros::E_CONTROLLER_MASTER);
-	pros::MotorGroup left_mg({1, -2, 3});    // Creates a motor group with forwards ports 1 & 3 and reversed port 2
-	pros::MotorGroup right_mg({-4, 5, -6});  // Creates a motor group with forwards port 5 and reversed ports 4 & 6
-
+	
 
 	while (true) {
 		pros::lcd::print(0, "%d %d %d", (pros::lcd::read_buttons() & LCD_BTN_LEFT) >> 2,
 		                 (pros::lcd::read_buttons() & LCD_BTN_CENTER) >> 1,
 		                 (pros::lcd::read_buttons() & LCD_BTN_RIGHT) >> 0);  // Prints status of the emulated screen LCDs
 
+		if(master.get_digital(DIGITAL_A)) {
+			danceRoutine();
+		}
+
 		// Arcade control scheme
 		int dir = master.get_analog(ANALOG_LEFT_Y);    // Gets amount forward/backward from left joystick
 		int turn = master.get_analog(ANALOG_RIGHT_X);  // Gets the turn left/right from right joystick
-		left_mg.move(dir - turn);                      // Sets left motor voltage
-		right_mg.move(dir + turn);                     // Sets right motor voltage
+		left_front.move(dir - turn);
+		left_back.move(dir - turn);
+		right_front.move(dir + turn);
+		right_back.move(dir + turn);	
 		pros::delay(20);                               // Run for 20 ms then update
 	}
-	pros::lcd::set_text(1, "hello");
+		pros::lcd::set_text(1, "hai");
 }
